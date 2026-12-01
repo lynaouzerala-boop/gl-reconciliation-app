@@ -14,6 +14,39 @@ st.markdown("""
 st.title("📊 تطبيق مطابقة الأستاذ الفرعي مع الأستاذ العام")
 st.write("ارفع ملف الأستاذ الفرعي (Subledger) وملف الأستاذ العام (GL) لاكتشاف الفروقات تلقائياً.")
 
+# --- قسم تحميل ملفات تجريبية للاختبار ---
+with st.expander("🧪 لا تملك ملفات Excel حالياً؟ اضغط هنا لتحميل ملفات تجريبية للاختبار"):
+    st.write("حمّل الملفين التاليين إلى هاتفك ثم ارفعهما في الخانات بالأسفل لتجربة التطبيق:")
+    
+    # بيانات تجريبية للأستاذ الفرعي
+    sample_sub = pd.DataFrame({
+        'Account_ID': ['1010', '1010', '1020', '1030', '1040'],
+        'Description': ['فاتورة عميل أ', 'فاتورة عميل ب', 'مورد س', 'مخزون', 'مصاريف'],
+        'Amount': [5000.00, 3000.00, 4500.00, 12000.00, 1500.00]
+    })
+    
+    # بيانات تجريبية للأستاذ العام (مع وجود فرق مقصود في الحساب 1020 وحساب غير موجود 1040)
+    sample_gl = pd.DataFrame({
+        'GL_Account': ['1010', '1020', '1030'],
+        'Account_Name': ['العملاء', 'الموردون', 'المخزون'],
+        'Balance': [8000.00, 4000.00, 12000.00]
+    })
+
+    buf_sub = io.BytesIO()
+    with pd.ExcelWriter(buf_sub, engine='openpyxl') as w:
+        sample_sub.to_excel(w, index=False)
+
+    buf_gl = io.BytesIO()
+    with pd.ExcelWriter(buf_gl, engine='openpyxl') as w:
+        sample_gl.to_excel(w, index=False)
+
+    d1, d2 = st.columns(2)
+    with d1:
+        st.download_button("⬇️ تحميل ملف Subledger تجريبي", buf_sub.getvalue(), "Subledger_Test.xlsx")
+    with d2:
+        st.download_button("⬇️ تحميل ملف GL تجريبي", buf_gl.getvalue(), "GL_Test.xlsx")
+# ---------------------------------------
+
 def load_file(uploaded_file):
     if uploaded_file.name.endswith('.csv'):
         return pd.read_csv(uploaded_file)
