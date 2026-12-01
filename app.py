@@ -2,30 +2,84 @@ import streamlit as st
 import pandas as pd
 import io
 
-st.set_page_config(page_title="مطابقة الأستاذ الفرعي والعام", layout="wide")
+# إعداد اسم التطبيق وأيقونته
+st.set_page_config(
+    page_title="المطابقة المحاسبية | GL Recon",
+    page_icon="⚖️",
+    layout="wide"
+)
 
+# تصميم الخلفية المالية الهندسية والشعار المخصص
 st.markdown("""
     <style>
-    .main { direction: rtl; text-align: right; }
-    div.stButton > button { width: 100%; background-color: #2e6fdf; color: white; font-weight: bold; }
+    /* خلفية مالية احترافية متدرجة مع نمط شبكي محاسبي خفيف */
+    .stApp {
+        background-color: #f4f7f9;
+        background-image: 
+            radial-gradient(#cbd5e1 0.8px, transparent 0.8px),
+            linear-gradient(135deg, #eef2f6 0%, #dbe4ee 100%);
+        background-size: 20px 20px, 100% 100%;
+    }
+    
+    .main {
+        direction: rtl;
+        text-align: right;
+    }
+
+    /* بطاقة الترويسة والشعار المخصص */
+    .header-card {
+        background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+        color: white;
+        padding: 22px;
+        border-radius: 15px;
+        border-bottom: 4px solid #f59e0b;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        margin-bottom: 20px;
+        text-align: center;
+    }
+    .header-logo {
+        font-size: 42px;
+        margin-bottom: 5px;
+    }
+    .header-title {
+        font-size: 24px;
+        font-weight: bold;
+        color: #ffffff;
+        margin: 0;
+    }
+    .header-subtitle {
+        font-size: 14px;
+        color: #cbd5e1;
+        margin-top: 5px;
+    }
+
+    /* تنسيق الأزرار */
+    div.stButton > button {
+        width: 100%;
+        background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 100%);
+        color: white;
+        font-weight: bold;
+        border: none;
+        border-radius: 10px;
+        padding: 10px;
+        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+    }
     </style>
+
+    <div class="header-card">
+        <div class="header-logo">⚖️ 📊</div>
+        <div class="header-title">نظام المطابقة المحاسبية الذكي</div>
+        <div class="header-subtitle">Subledger to General Ledger Reconciliation</div>
+    </div>
 """, unsafe_allow_html=True)
 
-st.title("📊 تطبيق مطابقة الأستاذ الفرعي مع الأستاذ العام")
-st.write("ارفع ملف الأستاذ الفرعي (Subledger) وملف الأستاذ العام (GL) لاكتشاف الفروقات تلقائياً.")
-
 # --- قسم تحميل ملفات تجريبية للاختبار ---
-with st.expander("🧪 لا تملك ملفات Excel حالياً؟ اضغط هنا لتحميل ملفات تجريبية للاختبار"):
-    st.write("حمّل الملفين التاليين إلى هاتفك ثم ارفعهما في الخانات بالأسفل لتجربة التطبيق:")
-    
-    # بيانات تجريبية للأستاذ الفرعي
+with st.expander("🧪 تحميل ملفات Excel تجريبية للاختبار"):
     sample_sub = pd.DataFrame({
         'Account_ID': ['1010', '1010', '1020', '1030', '1040'],
         'Description': ['فاتورة عميل أ', 'فاتورة عميل ب', 'مورد س', 'مخزون', 'مصاريف'],
         'Amount': [5000.00, 3000.00, 4500.00, 12000.00, 1500.00]
     })
-    
-    # بيانات تجريبية للأستاذ العام (مع وجود فرق مقصود في الحساب 1020 وحساب غير موجود 1040)
     sample_gl = pd.DataFrame({
         'GL_Account': ['1010', '1020', '1030'],
         'Account_Name': ['العملاء', 'الموردون', 'المخزون'],
@@ -42,10 +96,9 @@ with st.expander("🧪 لا تملك ملفات Excel حالياً؟ اضغط ه
 
     d1, d2 = st.columns(2)
     with d1:
-        st.download_button("⬇️ تحميل ملف Subledger تجريبي", buf_sub.getvalue(), "Subledger_Test.xlsx")
+        st.download_button("⬇️ تحميل Subledger تجريبي", buf_sub.getvalue(), "Subledger_Test.xlsx")
     with d2:
-        st.download_button("⬇️ تحميل ملف GL تجريبي", buf_gl.getvalue(), "GL_Test.xlsx")
-# ---------------------------------------
+        st.download_button("⬇️ تحميل GL تجريبي", buf_gl.getvalue(), "GL_Test.xlsx")
 
 def load_file(uploaded_file):
     if uploaded_file.name.endswith('.csv'):
@@ -54,10 +107,8 @@ def load_file(uploaded_file):
         return pd.read_excel(uploaded_file)
 
 col1, col2 = st.columns(2)
-
 with col1:
     sub_file = st.file_uploader("1️⃣ ارفع ملف الأستاذ الفرعي (Subledger)", type=["xlsx", "xls", "csv"])
-
 with col2:
     gl_file = st.file_uploader("2️⃣ ارفع ملف الأستاذ العام (GL)", type=["xlsx", "xls", "csv"])
 
@@ -68,7 +119,6 @@ if sub_file and gl_file:
 
         st.subheader("⚙️ تحديد الأعمدة للمطابقة")
         c1, c2, c3, c4 = st.columns(4)
-        
         with c1:
             sub_acc_col = st.selectbox("عمود رقم الحساب (الفرعي)", df_sub.columns)
         with c2:
@@ -102,12 +152,7 @@ if sub_file and gl_file:
 
             st.subheader("📋 تفاصيل الحسابات")
             filter_option = st.radio("تصفية العرض:", ["عرض الكل", "عرض الحسابات التي بها فروقات فقط"], horizontal=True)
-            
-            if filter_option == "عرض الحسابات التي بها فروقات فقط":
-                display_df = recon[recon['الحالة'] == '❌ يوجد فرق']
-            else:
-                display_df = recon
-
+            display_df = recon[recon['الحالة'] == '❌ يوجد فرق'] if filter_option == "عرض الحسابات التي بها فروقات فقط" else recon
             st.dataframe(display_df, use_container_width=True)
 
             output = io.BytesIO()
@@ -120,6 +165,5 @@ if sub_file and gl_file:
                 file_name="Subledger_to_GL_Reconciliation.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             )
-
     except Exception as e:
         st.error(f"حدث خطأ أثناء معالجة الملفات: {e}")
