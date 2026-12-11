@@ -167,3 +167,70 @@ if sub_file and gl_file:
             )
     except Exception as e:
         st.error(f"حدث خطأ أثناء معالجة الملفات: {e}")
+
+# ==========================================
+# المساعد المحاسبي الذكي - اقتراح التسويات
+# ==========================================
+
+st.markdown("---")
+st.header("🤖 المساعد المحاسبي الذكي")
+st.write("تحليل الفروقات واقتراح الإجراءات المحاسبية المناسبة.")
+
+if st.button("🧠 تحليل الفروقات واقتراح التسويات"):
+
+    # استخراج الحسابات التي تحتوي على فروقات
+    differences = result[
+        result["Difference"].abs() > 0.01
+    ].copy()
+
+    if differences.empty:
+        st.success("🎉 جميع الحسابات متطابقة، لا توجد فروقات!")
+
+    else:
+        st.warning(
+            f"تم اكتشاف {len(differences)} حسابات تحتوي على فروقات."
+        )
+
+        for _, row in differences.iterrows():
+
+            account = row["Account"]
+            subledger = float(row["Subledger"])
+            gl = float(row["GL"])
+            difference = subledger - gl
+
+            st.markdown("---")
+            st.subheader(f"📌 الحساب رقم: {account}")
+
+            col1, col2, col3 = st.columns(3)
+
+            col1.metric("الأستاذ الفرعي", f"{subledger:,.2f}")
+            col2.metric("الأستاذ العام", f"{gl:,.2f}")
+            col3.metric("قيمة الفرق", f"{abs(difference):,.2f}")
+
+            if difference > 0:
+                st.warning(
+                    "الرصيد في الأستاذ الفرعي أكبر من الأستاذ العام."
+                )
+                st.info(
+                    "السبب المحتمل: عملية مسجلة في الأستاذ الفرعي "
+                    "ولم يتم ترحيلها إلى الأستاذ العام."
+                )
+
+            else:
+                st.warning(
+                    "الرصيد في الأستاذ العام أكبر من الأستاذ الفرعي."
+                )
+                st.info(
+                    "السبب المحتمل: عملية غير موجودة في الأستاذ الفرعي "
+                    "أو اختلاف في التسجيل المحاسبي."
+                )
+
+            st.markdown(
+                "**الإجراء المقترح:** مراجعة القيود والوثائق "
+                "المحاسبية المرتبطة بهذا الحساب."
+            )
+
+            st.caption(
+                "هذا اقتراح أولي، ويجب التحقق من تفاصيل العمليات "
+                "قبل اعتماد أي تسوية محاسبية."
+            )
