@@ -167,7 +167,6 @@ if sub_file and gl_file:
             )
     except Exception as e:
         st.error(f"حدث خطأ أثناء معالجة الملفات: {e}")
-
 # ==========================================
 # المساعد المحاسبي الذكي - اقتراح التسويات
 # ==========================================
@@ -177,60 +176,47 @@ st.header("🤖 المساعد المحاسبي الذكي")
 st.write("تحليل الفروقات واقتراح الإجراءات المحاسبية المناسبة.")
 
 if st.button("🧠 تحليل الفروقات واقتراح التسويات"):
-
-    # استخراج الحسابات التي تحتوي على فروقات
-    differences = result[
-        result["Difference"].abs() > 0.01
-    ].copy()
-
-    if differences.empty:
-        st.success("🎉 جميع الحسابات متطابقة، لا توجد فروقات!")
-
+    
+    # التحقق من أن المستخدم قام بعملية المطابقة أولاً
+    if "reconciliation_result" not in st.session_state:
+        st.error("⚠️ يرجى رفع الملفات والضغط على زر 'بدء المطابقة الآن' أولاً.")
     else:
-        st.warning(
-            f"تم اكتشاف {len(differences)} حسابات تحتوي على فروقات."
-        )
+        result = st.session_state["reconciliation_result"]
+        
+        # تحديد أسماء الأعمدة ديناميكياً (سواء كانت بالعربية أو الإنجليزية)
+        diff_col = "الفرق (Difference)" if "الفرق (Difference)" in result.columns else "Difference"
+        acc_col = "رقم الحساب" if "رقم الحساب" in result.columns else "Account"
+        sub_col = "رصيد الأستاذ الفرعي" if "رصيد الأستاذ الفرعي" in result.columns else "Subledger"
+        gl_col = "رصيد الأستاذ العام" if "رصيد الأستاذ العام" in result.columns else "GL"
 
-        for _, row in differences.iterrows():
+        # استخراج الحسابات التي تحتوي على فروقات
+        differences = result[result[diff_col].abs() > 0.01].copy()
 
-            account = row["Account"]
-            subledger = float(row["Subledger"])
-            gl = float(row["GL"])
-            difference = subledger - gl
+        if differences.empty:
+            st.success("🎉 جميع الحسابات متطابقة، لا توجد فروقات!")
+        else:
+            st.warning(f"تم اكتشاف {len(differences)} حسابات تحتوي على فروقات.")
 
-            st.markdown("---")
-            st.subheader(f"📌 الحساب رقم: {account}")
+            for _, row in differences.iterrows():
+                account = row[acc_col]
+                subledger = float(row[sub_col])
+                gl = float(row[gl_col])
+                difference = subledger - gl
 
-            col1, col2, col3 = st.columns(3)
+                st.markdown("---")
+                st.subheader(f"📌 الحساب رقم: {account}")
 
-            col1.metric("الأستاذ الفرعي", f"{subledger:,.2f}")
-            col2.metric("الأستاذ العام", f"{gl:,.2f}")
-            col3.metric("قيمة الفرق", f"{abs(difference):,.2f}")
+                col1, col2, col3 = st.columns(3)
+                col1.metric("الأستاذ الفرعي", f"{subledger:,.2f}")
+                col2.metric("الأستاذ العام", f"{gl:,.2f}")
+                col3.metric("قيمة الفرق", f"{abs(difference):,.2f}")
 
-            if difference > 0:
-                st.warning(
-                    "الرصيد في الأستاذ الفرعي أكبر من الأستاذ العام."
-                )
-                st.info(
-                    "السبب المحتمل: عملية مسجلة في الأستاذ الفرعي "
-                    "ولم يتم ترحيلها إلى الأستاذ العام."
-                )
+                if difference > 0:
+                    st.warning("الرصيد في الأستاذ الفرعي أكبر من الأستاذ العام.")
+                    st.info("السبب المحتمل: عملية مسجلة في الأستاذ الفرعي ولم يتم ترحيلها إلى الأستاذ العام.")
+                else:
+                    st.warning("الرصيد في الأستاذ العام أكبر من الأستاذ الفرعي.")
+                    st.info("السبب المحتمل: عملية غير موجودة في الأستاذ الفرعي أو اختلاف في التسجيل المحاسبي.")
 
-            else:
-                st.warning(
-                    "الرصيد في الأستاذ العام أكبر من الأستاذ الفرعي."
-                )
-                st.info(
-                    "السبب المحتمل: عملية غير موجودة في الأستاذ الفرعي "
-                    "أو اختلاف في التسجيل المحاسبي."
-                )
-
-            st.markdown(
-                "**الإجراء المقترح:** مراجعة القيود والوثائق "
-                "المحاسبية المرتبطة بهذا الحساب."
-            )
-
-            st.caption(
-                "هذا اقتراح أولي، ويجب التحقق من تفاصيل العمليات "
-                "قبل اعتماد أي تسوية محاسبية."
-            )
+                st.markdown("**الإجراء المقترح:** مراجعة القيود والوثائق المحاسبية المرتبطة بهذا الحساب.")
+                st.caption("هذا اقتراح أولي، ويجب التحقق من تفاصيل العمليات قبل اعتماد أي تسوية محاسبية.")
